@@ -1,7 +1,6 @@
 #include "Board.h"
 #include "Square.h"
 #include "Block.h"
-#include "Observer.h"
 
 using namespace std;
 
@@ -29,31 +28,4 @@ Square *Board::getSquare(int position) const{
         return nullptr;
     }
     return squares[position].get();
-}
-
-void Board::attach(Observer *observer){
-    if(observer == nullptr){
-        return;
-    }
-    for(Observer *o : observers){
-        if(o == observer){
-            return;
-        }
-    }
-    observers.push_back(observer);
-}
-
-void Board::detach(Observer *observer){
-    for(auto it = observers.begin(); it != observers.end(); ++it){
-        if(*it == observer){
-            observers.erase(it);
-            return;
-        }
-    }
-}
-
-void Board::notifyObservers(){
-    for(Observer *observer : observers){
-        observer->notify();
-    }
 }
