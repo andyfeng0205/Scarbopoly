@@ -58,10 +58,11 @@ public:
     const vector<Player *> &getPlayers() const;
     Bank *getBank();
     bool isGameOver() const;
+    
+    void movePlayer(int steps);
 
 private:
     void endGame();
-    void movePlayer(int steps);
     void assets(const Player &player) const;
     Player *getCurrentPlayer() const;
     Player *findPlayer(string name) const;
