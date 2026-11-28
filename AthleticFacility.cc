@@ -1,7 +1,6 @@
 #include "AthleticFacility.h"
 #include "Player.h"
 #include "Game.h"
-#include "Bank.h"
 #include "Dice.h"
 
 using namespace std;
@@ -9,7 +8,7 @@ using namespace std;
 AthleticFacility::AthleticFacility(string name, int position, int purchasePrice)
     : Ownable{name, position, purchasePrice} {}
 
-int AthleticFacility::calculateFacilityFee(int facilityCount, int diceSum) const {
+int AthleticFacility::calculateFacilityFee(int diceSum, int facilityCount) const {
     if (facilityCount == 1) {
         return 4 * diceSum;
     } else if (facilityCount == 2) {
@@ -20,15 +19,13 @@ int AthleticFacility::calculateFacilityFee(int facilityCount, int diceSum) const
 }
 
 void AthleticFacility::chargeRentOrTuition(Player &player, Game &game) const {
-    Player *owner = getOwner();
-
     if (owner == nullptr || owner == &player || isMortgaged()) return;
 
     int facilityCount = owner->getNumAC();
     game.getDice()->roll();
     int diceSum = game.getDice()->getSum();
 
-    int fee = calculateFacilityFee(facilityCount, diceSum);
+    int fee = calculateFacilityFee(diceSum, facilityCount);
 
-    game.getBank()->transferMoney(player, *owner, fee);
+    game.handlePayment(player, owner, fee);
 }

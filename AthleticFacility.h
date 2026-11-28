@@ -16,8 +16,6 @@ public:
     int calculateFacilityFee(int diceTotal, int facilityCount) const;
 
     void chargeRentOrTuition(Player &player, Game &game) const override;
-
-    bool isAthleticFacility() const;
 };
 
 #endif
