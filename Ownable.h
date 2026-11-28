@@ -19,7 +19,7 @@ public:
     Ownable(string name, int position, int purchasePrice);
     virtual ~Ownable() = default;
 
-    void landOn(Player &player, Game &game) override = 0;
+    void landOn(Player &player, Game &game) override;
 
     virtual void chargeRentOrTuition(Player &player, Game &game) const = 0;
 

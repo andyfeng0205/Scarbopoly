@@ -11,12 +11,6 @@ CampusBuilding::CampusBuilding(string name, int position, int purchasePrice, str
     }
 }
 
-void CampusBuilding::landOn(Player &player, Game &game) {
-    if (owner != nullptr && owner != &player) {
-        chargeRentOrTuition(player, game);
-    }
-}
-
 // charge player, other than the owner, the respective
 void CampusBuilding::chargeRentOrTuition(Player &player, Game &game) const {
     if (owner == nullptr || owner == &player || isMortgaged()) {

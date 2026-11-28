@@ -12,6 +12,8 @@
 
 using namespace std;
 
+class Board;
+
 #define MAX_PLAYERS 8
 
 class Game : public Subject {
