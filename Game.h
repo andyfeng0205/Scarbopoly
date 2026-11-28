@@ -2,17 +2,15 @@
 #define GAME_H
 
 #include "Subject.h"
+#include "Player.h"
+#include "Bank.h"
+#include "Auction.h"
+#include "Dice.h"
+#include "Ownable.h"
 #include <string>
 #include <vector>
 
 using namespace std;
-
-class Player;
-class Board;
-class Bank;
-class Auction;
-class Dice;
-class Ownable;
 
 #define MAX_PLAYERS 8
 
@@ -24,6 +22,7 @@ class Game : public Subject {
     Auction *auctionManager;
     Bank *bank;
     Dice *dice;
+
 
 public:
     Game();
@@ -59,10 +58,11 @@ public:
     const vector<Player *> &getPlayers() const;
     Bank *getBank();
     bool isGameOver() const;
+    
+    void movePlayer(int steps);
 
 private:
     void endGame();
-    void movePlayer(int steps);
     void assets(const Player &player) const;
     Player *getCurrentPlayer() const;
     Player *findPlayer(string name) const;
