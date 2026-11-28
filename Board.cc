@@ -1,13 +1,10 @@
 #include "Board.h"
 #include "Square.h"
-#include "Block.h"
 
 using namespace std;
 
 Board::Board(){
     //TODO: Initialize the 40 squares
-    //TODO: Initialize the blocks
-    //TODO: Connect the blocks to buildings
 }
 
 Board::~Board(){}

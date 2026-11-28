@@ -6,13 +6,11 @@
 #include <string>
 
 class Square;
-class Block;
 
 using namespace std;
 
 class Board {
     unique_ptr<Square> squares[40];
-    vector<unique_ptr<Block>> blocks;
 public: 
     Board();
     ~Board();
