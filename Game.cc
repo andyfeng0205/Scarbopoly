@@ -9,6 +9,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <sstream>
 
 using namespace std;
 
@@ -194,6 +195,7 @@ void Game::improveBuilding(string campusBuilding,
         return;
     }
 
+    
     // TODO: Find the campus building.
     // TODO: Call the corresponding Bank method.
     // TODO: Notify observers.
