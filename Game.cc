@@ -42,7 +42,7 @@ void Game::startGame() {
 
     cout << "Welcome to Scarbopoly!" << endl;
 
-    // TODO: Initialize the board.
+    // TODO: Initialize the board. (Done in Board.cc)
     // TODO: Ask for the number of players.
     // TODO: Initialize players.
     // TODO: Attach and notify TextDisplay.

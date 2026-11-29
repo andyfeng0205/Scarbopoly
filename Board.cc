@@ -2,37 +2,53 @@
 #include "Square.h"
 #include "CampusBuilding.h"
 #include "Special.h"
+#include "Residence.h"
+#include "AthleticFacility.h"
 
 using namespace std;
 
 Board::Board(){
-    //TODO: Initialize the 40 squares
     //#1: Collect OSAP
-
+    squares[0] = make_unique<CollectOSAP>(
+        "Collect OSAP", // name
+        1 // position
+    );
     //#2: CH
-    int tuition1[6] = {2, 10, 30, 90, 160, 250};
+    int tuition2[6] = {2, 10, 30, 90, 160, 250};
     squares[1] = make_unique<CampusBuilding>(
         "CH", // name
-        1, // position
+        2, // position
         40, // purchase cost
         "Heritage", // block
         50, // improvement cost
-        tuition1 // tuition
+        tuition2 // tuition
     );
     //#3: SL
-    
+    squares[2] = make_unique<SL>(
+        "SL", // name
+        3 // position
+    );
     //#4: HH
-    int tuition3[6] = {4, 20, 60, 180, 320, 450};
+    int tuition4[6] = {4, 20, 60, 180, 320, 450};
     squares[3] = make_unique<CampusBuilding>(
         "HH", // name
         3, // position
         60, // purchase cost
         "Heritage", // block
         50, // improvement cost
-        tuition3 // tuition
+        tuition4 // tuition
     );
     //#5: Tuition
+    squares[4] = make_unique<Tuition>(
+        "Tuition", // name
+        5 // position
+    );
     //#6: JF
+    squares[5] = make_unique<Residence>(
+        "JF", // name
+        6, // position
+        200 // purchase cost
+    );
     //#7: LLB
     int tuition7[6] = {6, 30, 90, 270, 400, 550};
     squares[6] = make_unique<CampusBuilding>(
@@ -44,6 +60,10 @@ Board::Board(){
         tuition7 // tuition
     );
     //#8: Arts & Admin
+    squares[7] = make_unique<AA>(
+        "Arts & Admin", // name
+        8 // position
+    );
     //#9: DMG
     int tuition9[6] = {6, 30, 90, 270, 400, 550};
     squares[8] = make_unique<CampusBuilding>(
@@ -65,6 +85,10 @@ Board::Board(){
         tuition10 // tuition
     );
     //#11: Tims Line
+    squares[10] = make_unique<TimsLine>(
+        "Tims Line", // name
+        11 // position
+    );
     //#12: CF
     int tuition12[6] = {10, 50, 150, 450, 625, 750};
     squares[11] = make_unique<CampusBuilding>(
@@ -76,6 +100,11 @@ Board::Board(){
         tuition12 // tuition
     );
     //#13: AQ
+    squares[12] = make_unique<AthleticFacility>(
+        "AQ", // name
+        13, // position
+        150 // purchase cost
+    );
     //#14: UMG
     int tuition14[6] = {10, 50, 150, 450, 625, 750};
     squares[13] = make_unique<CampusBuilding>(
@@ -97,6 +126,11 @@ Board::Board(){
         tuition15 // tuition
     );
     //#16: HC
+    squares[15] = make_unique<Residence>(
+        "HC", // name
+        16, // position
+        200 // purchase cost
+    );
     //#17: HW
     int tuition17[6] = {14, 70, 200, 550, 750, 950};
     squares[16] = make_unique<CampusBuilding>(
@@ -108,6 +142,10 @@ Board::Board(){
         tuition17 // tuition
     );
     //#18: SL
+    squares[17] = make_unique<SL>(
+        "SL", // name
+        18 // position
+    );
     //#19: BV
     int tuition19[6] = {14, 70, 200, 550, 750, 950};
     squares[18] = make_unique<CampusBuilding>(
@@ -129,6 +167,10 @@ Board::Board(){
         tuition20 // tuition
     );
     //#21: Raccoon Raid
+    squares[20] = make_unique<RaccoonRaid>(
+        "Raccoon Raid", // name
+        21 // position
+    );
     //#22: IC
     int tuition22[6] = {18, 90, 250, 700, 875, 1050};
     squares[21] = make_unique<CampusBuilding>(
@@ -140,6 +182,10 @@ Board::Board(){
         tuition22 // tuition
     );
     //#23: Arts & Admin
+    squares[22] = make_unique<AA>(
+        "Arts & Admin", // name
+        23 // position
+    );
     //#24: HL
     int tuition24[6] = {18, 90, 250, 700, 875, 1050};
     squares[23] = make_unique<CampusBuilding>(
@@ -161,6 +207,11 @@ Board::Board(){
         tuition25 // tuition
     );
     //#26: ASP
+    squares[25] = make_unique<Residence>(
+        "ASP", // name
+        26, // position
+        200 // purchase cost
+    );
     //#27: EV
     int tuition27[6] = {22, 110, 330, 800, 975, 1150};
     squares[26] = make_unique<CampusBuilding>(
@@ -182,6 +233,11 @@ Board::Board(){
         tuition28 // tuition
     );
     //#29: TC
+    squares[28] = make_unique<AthleticFacility>(
+        "TC", // name
+        29, // position
+        150 // purchase cost
+    );
     //#30: ETP
     int tuition30[6] = {24, 120, 360, 850, 1025, 1200};
     squares[29] = make_unique<CampusBuilding>(
@@ -193,6 +249,10 @@ Board::Board(){
         tuition30 // tuition
     );
     //#31: Go To Tims
+    squares[30] = make_unique<GoToTims>(
+        "Go To Tims", // name
+        31 // position
+    );
     //#32: IH
     int tuition32[6] = {26, 130, 390, 900, 1100, 1275};
     squares[31] = make_unique<CampusBuilding>(
@@ -214,6 +274,10 @@ Board::Board(){
         tuition33 // tuition
     );
     //#34: SL
+    squares[33] = make_unique<SL>(
+        "SL", // name
+        34 // position
+    );
     //#35: AM
     int tuition35[6] = {28, 150, 450, 1000, 1200, 1400};
     squares[34] = make_unique<CampusBuilding>(
@@ -225,7 +289,16 @@ Board::Board(){
         tuition35 // tuition
     );
     //#36: KOA
+    squares[35] = make_unique<Residence>(
+        "KOA", // name
+        36, // position
+        200 // purchase cost
+    );
     //#37: Arts & Admin
+    squares[36] = make_unique<AA>(
+        "Arts & Admin", // name
+        37 // position
+    );
     //#38: SW
     int tuition38[6] = {35, 175, 500, 1100, 1300, 1500};
     squares[37] = make_unique<CampusBuilding>(
@@ -237,6 +310,10 @@ Board::Board(){
         tuition38 // tuition
     );
     //#39: Co-op Fee
+    squares[38] = make_unique<CoopFee>(
+        "Co-op Fee", // name
+        39 // position
+    );
     //#40: MP
     int tuition40[6] = {50, 200, 600, 1400, 1700, 2000};
     squares[39] = make_unique<CampusBuilding>(
