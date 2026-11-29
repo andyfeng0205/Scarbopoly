@@ -28,12 +28,6 @@ public:
     void landOn(Player &player, Game &game) override;
 };
 
-class NeedlesHall : public Special {
-public:
-    NeedlesHall(const string &name, int position);
-    void landOn(Player &player, Game &game) override;
-};
-
 class Tuition : public Special {
 public:
     Tuition(const string &name, int position);
@@ -49,12 +43,6 @@ public:
 class GoToTims : public Special {
 public:
     GoToTims(const string &name, int position);
-    void landOn(Player &player, Game &game) override;
-};
-
-class GooseNesting : public Special {
-public:
-    GooseNesting(const string &name, int position);
     void landOn(Player &player, Game &game) override;
 };
 
