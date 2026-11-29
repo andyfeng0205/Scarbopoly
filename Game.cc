@@ -6,6 +6,7 @@
 #include "Dice.h"
 #include "Ownable.h"
 #include "TextDisplay.h"
+#include "CampusBuilding.h"
 
 #include <iostream>
 #include <string>
@@ -221,10 +222,33 @@ void Game::improveBuilding(string campusBuilding,
         return;
     }
 
-    
-    // TODO: Find the campus building.
-    // TODO: Call the corresponding Bank method.
-    // TODO: Notify observers.
+    Square *square = board->findSquare(campusBuilding);
+    if(square == nullptr){
+        cout << "Building does not exist." << endl;
+        return;
+    }
+
+    CampusBuilding *building = dynamic_cast<CampusBuilding*>(square);
+
+    if(building == nullptr){
+        cout << "This property cannot be improved." << endl;
+        return;
+    }
+
+    if(building->getOwner() != getCurrentPlayer()){
+        cout << "You do not own this building." << endl;
+        return;
+    }
+
+    if(buyOrSell == "buy"){
+        if(bank->purchaseImprovement(*getCurrentPlayer(), *building)){
+            notifyObservers();
+        }
+    }else{
+        if(bank->sellImprovement(*getCurrentPlayer(), *building)){
+            notifyObservers();
+        }
+    }
 }
 
 // Mortgage
