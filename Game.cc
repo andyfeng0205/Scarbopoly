@@ -6,6 +6,7 @@
 #include "Auction.h"
 #include "Dice.h"
 #include "Ownable.h"
+#include "TextDisplay.h"
 
 #include <iostream>
 #include <string>
@@ -43,10 +44,35 @@ void Game::startGame() {
 
     cout << "Welcome to Scarbopoly!" << endl;
 
-    // TODO: Initialize the board. (Done in Board.cc)
-    // TODO: Ask for the number of players.
-    // TODO: Initialize players.
-    // TODO: Attach and notify TextDisplay.
+    int numPlayers;
+
+    // Ask for number of players
+    cout << "Enter the number of players: ";
+    cin >> numPlayers;
+
+    while(numPlayers < 2 || numPlayers > MAX_PLAYERS){
+        cout << "Invalid number of players. Enter again: ";
+        cin >> numPlayers;
+    }
+    
+    // initialize players
+    for(int i = 0; i < numPlayers; ++i){
+        string name;
+        char piece;
+
+        cout << "Enter player " << i + 1 << "'s name: ";
+        cin >> name;
+
+        cout << "Enter player's game piece: ";
+        cin >> piece;
+
+        players.push_back(new Player(name, piece, 1500, 0, false, 0, 0, false, 0, {}));
+    }
+
+    // Attach and notify TextDisplay
+    TextDisplay *td = new TextDisplay(*this);
+    attach(td);
+    notifyObservers();
 }
 
 // End the game
@@ -206,16 +232,46 @@ void Game::improveBuilding(string campusBuilding,
 
 // Mortgage
 void Game::mortgage(string property) {
-    // TODO: Find the property.
-    // TODO: Call Bank::mortgage().
-    // TODO: Notify observers.
+    Square *square = board->findSquare(property);
+    if(square == nullptr){
+        cout << "This property does not exist." << endl;
+        return;
+    }
+    Ownable *ownable = dynamic_cast<Ownable*>(square);
+    if(ownable == nullptr){
+        cout << "This property cannot be mortgaged." << endl;
+        return;
+    }
+    if(ownable->getOwner() != getCurrentPlayer()){
+        cout << "You do not own this property." << endl;
+        return;
+    }
+    // Call mortgage and notify observers
+    if(bank->mortgage(*getCurrentPlayer(), *ownable)){
+        notifyObservers();
+    }
 }
 
 // Unmortgage
 void Game::unmortgage(string property) {
-    // TODO: Find the property.
-    // TODO: Call Bank::unmortgage().
-    // TODO: Notify observers.
+    Square *square = board->findSquare(property);
+    if(square == nullptr){
+        cout << "This property does not exist." << endl;
+        return;
+    }
+    Ownable *ownable = dynamic_cast<Ownable*>(square);
+    if(ownable == nullptr){
+        cout << "This property cannot be unmortgaged." << endl;
+        return;
+    }
+    if(ownable->getOwner() != getCurrentPlayer()){
+        cout << "You do not own this property." << endl;
+        return;
+    }
+    // Call unmortgage and notify observers
+    if(bank->unmortgage(*getCurrentPlayer(), *ownable)){
+        notifyObservers();
+    }
 }
 
 // Handle mandatory payments
