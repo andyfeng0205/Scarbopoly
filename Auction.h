@@ -3,11 +3,13 @@
 
 #include "Ownable.h"
 
+class Game;
+
 class Auction{
 public:
     Auction() = default;
 
-    void auction(Ownable *property);
+    void auction(Ownable &property, Game &game);
 };
 
 #endif
