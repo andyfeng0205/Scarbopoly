@@ -5,6 +5,7 @@
 #include "Auction.h"
 #include "Dice.h"
 #include "Ownable.h"
+#include "TextDisplay.h"
 
 #include <iostream>
 #include <string>
@@ -16,7 +17,7 @@ using namespace std;
 // Constructor
 Game::Game()
     : players{},
-      board{nullptr},
+      board{new Board{}},
       currentPlayer{0},
       gameOver{false},
       auctionManager{nullptr},
@@ -42,10 +43,35 @@ void Game::startGame() {
 
     cout << "Welcome to Scarbopoly!" << endl;
 
-    // TODO: Initialize the board. (Done in Board.cc)
-    // TODO: Ask for the number of players.
-    // TODO: Initialize players.
-    // TODO: Attach and notify TextDisplay.
+    int numPlayers;
+
+    // Ask for number of players
+    cout << "Enter the number of players: ";
+    cin >> numPlayers;
+
+    while(numPlayers < 2 || numPlayers > MAX_PLAYERS){
+        cout << "Invalid number of players. Enter again: ";
+        cin >> numPlayers;
+    }
+    
+    // initialize players
+    for(int i = 0; i < numPlayers; ++i){
+        string name;
+        char piece;
+
+        cout << "Enter player " << i + 1 << "'s name: ";
+        cin >> name;
+
+        cout << "Enter player's game piece: ";
+        cin >> piece;
+
+        players.push_back(new Player(name, piece, 1500, 0, false, 0, 0, false, 0, {}));
+    }
+
+    // Attach and notify TextDisplay
+    TextDisplay *td = new TextDisplay(*this);
+    attach(td);
+    notifyObservers();
 }
 
 // End the game
