@@ -18,3 +18,7 @@ int Dice::getDice1() const {
 int Dice::getDice2() const {
     return dice2;
 }
+
+int Dice::getSum() const{
+    return dice1 + dice2;
+}
