@@ -1,6 +1,8 @@
 #include "TextDisplay.h"
 #include "Game.h"
 #include "Player.h"
+#include "Board.h"
+#include "Square.h"
 #include <iostream>
 #include <string>
 #include <vector>
@@ -90,12 +92,17 @@ void TextDisplay::print() const {
         "|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|"
     };
 
-       // for (int pos = 0; pos < 40; ++pos) {
-    //     int level = game.getBoard()->getSquare(pos)->getImprovementLevel();
-    //     for (int i = 0; i < level; ++i) {
-    //         board[LINE[pos]][COL[pos] + i] = 'I';
-    //     }
-    // }
+    const Board *b = game.getBoard();
+    if (b != nullptr) {
+        for (int pos = 0; pos < 40; ++pos) {
+            Square *square = b->getSquare(pos);
+            if (square == nullptr) continue;
+            int level = square->getImprovementLevel();
+            for (int i = 0; i < level; ++i) {
+                board[LINE[pos]][COL[pos] + i] = 'I';
+            }
+        }
+    }
         int onSquare[40] = {};
     for (const Player *player : game.getPlayers()) {
         if (player->isBankrupt()) {
