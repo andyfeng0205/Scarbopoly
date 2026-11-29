@@ -1,6 +1,7 @@
 #include "Game.h"
 #include "Player.h"
 #include "Board.h"
+#include "Square.h"
 #include "Bank.h"
 #include "Auction.h"
 #include "Dice.h"
@@ -16,7 +17,7 @@ using namespace std;
 // Constructor
 Game::Game()
     : players{},
-      board{nullptr},
+      board{new Board{}},
       currentPlayer{0},
       gameOver{false},
       auctionManager{nullptr},
@@ -118,9 +119,11 @@ void Game::movePlayer(int steps) {
          << " moved to square "
          << newPosition << endl;
 
-    // TODO: Retrieve the square from Board.
-    // TODO: Execute landOn().
     // Collect OSAP must not be awarded again in landOn().
+    Square *square = board->getSquare(newPosition);
+    if (square != nullptr) {
+        square->landOn(*player, *this);
+    }
 
     notifyObservers();
 }
@@ -293,7 +296,7 @@ void Game::load(string filename) {
 
 // Auction a property
 void Game::auction(Ownable &property) {
-    // TODO: Use auctionManager to auction the property.
+    auctionManager->auction(property, *this);
 }
 
 // Get Dice
