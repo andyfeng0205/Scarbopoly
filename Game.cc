@@ -203,16 +203,46 @@ void Game::improveBuilding(string campusBuilding,
 
 // Mortgage
 void Game::mortgage(string property) {
-    // TODO: Find the property.
-    // TODO: Call Bank::mortgage().
-    // TODO: Notify observers.
+    Square *square = board->findSquare(property);
+    if(square == nullptr){
+        cout << "This property does not exist." << endl;
+        return;
+    }
+    Ownable *ownable = dynamic_cast<Ownable*>(square);
+    if(ownable == nullptr){
+        cout << "This property cannot be mortgaged." << endl;
+        return;
+    }
+    if(ownable->getOwner() != getCurrentPlayer()){
+        cout << "You do not own this property." << endl;
+        return;
+    }
+    // Call mortgage and notify observers
+    if(bank->mortgage(*getCurrentPlayer(), *ownable)){
+        notifyObservers();
+    }
 }
 
 // Unmortgage
 void Game::unmortgage(string property) {
-    // TODO: Find the property.
-    // TODO: Call Bank::unmortgage().
-    // TODO: Notify observers.
+    Square *square = board->findSquare(property);
+    if(square == nullptr){
+        cout << "This property does not exist." << endl;
+        return;
+    }
+    Ownable *ownable = dynamic_cast<Ownable*>(square);
+    if(ownable == nullptr){
+        cout << "This property cannot be unmortgaged." << endl;
+        return;
+    }
+    if(ownable->getOwner() != getCurrentPlayer()){
+        cout << "You do not own this property." << endl;
+        return;
+    }
+    // Call unmortgage and notify observers
+    if(bank->unmortgage(*getCurrentPlayer(), *ownable)){
+        notifyObservers();
+    }
 }
 
 // Handle mandatory payments
