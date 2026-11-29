@@ -75,15 +75,6 @@ void RaccoonRaid::landOn(Player &player, Game &game) {
          << endl;
 }
 
-// Goose Nesting
-
-GooseNesting::GooseNesting(const string &name, int position)
-    : Special{name, position} {}
-
-void GooseNesting::landOn(Player &player, Game &game) {
-    // No gameplay effect.
-}
-
 // Co-op Fee
 
 CoopFee::CoopFee(const string &name, int position)
