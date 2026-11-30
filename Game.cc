@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 #include <sstream>
+#include <fstream>
 
 using namespace std;
 
@@ -358,9 +359,74 @@ void Game::all() const {
 
 // Save game
 void Game::save(string filename) {
-    // TODO: Open output file.
-    // TODO: Save active players in turn order.
-    // TODO: Save properties in board order.
+    ofstream file(filename);
+
+    if(!file.is_open()){
+        cout << "Unable to open file." << endl;
+        return;
+    }
+
+    // Count active players
+    int numPlayers = 0;
+    for(Player *player : players){
+        if(!player->isBankrupt()){
+            ++numPlayers;
+        }
+    }
+    
+    file << numPlayers << endl;
+
+    // Save active players in turn order
+
+    for(int i = 0; i < players.size(); ++i){
+        int index = (currentPlayer + i) % players.size();
+        Player *player = players[index];
+
+        if(player->isBankrupt()){
+            continue;
+        }
+
+        file << player->getName() << " "
+             << player->getPiece() << " "
+             << player->getNumCups() << " "
+             << player->getMoney() << " "
+             << player->getPosition();
+
+        //Tracking Tims Line
+        if(player->getPosition() == 10){
+            if(player->isInTims()){
+                file << " 1 " << player->getCurrentTimsTurn();
+            }else{
+                file << " 0";
+            }
+        }
+        file << endl;
+    }
+
+    // Save properties in board order
+    for(int i = 0; i < 40; ++i){
+        Ownable *property = dynamic_cast<Ownable*>(board->getSquare(i));
+        if(property == nullptr){
+            continue;
+        }
+        file << property->getName() << " ";
+        
+        if(property->getOwner() == nullptr){
+            file << "BANK";
+        }else{
+            file << property->getOwner()->getName();
+        }
+        if(property->isMortgaged()){
+            file << " -1";
+        }else{
+            file << " " << property->getImprovementLevel();
+        }
+        file << endl;
+    }
+
+    file.close();
+    cout << "Game saved successfully." << endl;
+
 }
 
 // Load game
@@ -369,6 +435,116 @@ void Game::load(string filename) {
     // TODO: Initialize board and players.
     // TODO: Load property ownership and improvements.
     // TODO: Notify observers.
+    ifstream file(filename);
+
+    if(!file.is_open()){
+        cout << "Unable to open file." << endl;
+        return;
+    }
+
+    gameOver = false;
+    currentPlayer = 0;
+
+    // Read number of players
+    int numPlayers;
+
+    if(!(file >> numPlayers) || numPlayers < 2 || numPlayers > MAX_PLAYERS){
+        cout << "Invalid number of players." << endl;
+        return;
+    }
+
+    // Initialize players
+    for(int i = 0; i < numPlayers; ++i){
+        string name;
+        char piece;
+        int numCups;
+        int money;
+        int position;
+        bool inTims = false;
+        int currentTimsTurn = 0;
+        
+        if(!(file >> name >> piece >> numCups >> money >> position)){
+            cout << "Invalid player information." << endl;
+            return;
+        }
+        if(position < 0 || position >= 40 || position == 30){
+            cout << "Invalid player position." << endl;
+            return;
+        }
+
+        // Load Tims Line information
+        if(position == 10){
+            if(!(file >> inTims)){
+                cout << "Invalid Tims status." << endl;
+                return;
+            }
+
+            if(inTims){
+                if(!(file >> currentTimsTurn) || currentTimsTurn < 0 || currentTimsTurn > 2){
+                    cout << "Invalid number of Tims turns." << endl;
+                    return;
+                }
+            }
+        }
+        // Create Player using saved information
+        players.push_back(new Player(name, piece, money, position, inTims, currentTimsTurn,
+                                     numCups, false, 0, {}));
+    }
+    // Load Ownable Properties in board order
+    for(int i = 0; i < 40; ++i){
+        Square *square = board->getSquare(i);
+        Ownable *property = dynamic_cast<Ownable*>(square);
+
+        if(property == nullptr){
+            continue;
+        }
+        string propertyName;
+        string ownerName;
+        int improvements;
+        if(!(file >> propertyName >> ownerName >> improvements)){
+            cout << "Invalid property information." << endl;
+            return;
+        }
+        if(propertyName != property->getName()){
+            cout << "Invalid property order." << endl;
+            return;
+        }
+        if(improvements < -1 || improvements > 5){
+            cout << "Invalid improvement level." << endl;
+            return;
+        }
+        if(ownerName != "BANK"){
+            Player *owner = findPlayer(ownerName);
+            if(owner == nullptr){
+                cout << "Invalid property owner." << endl;
+                return;
+            }
+            property->setOwner(owner);
+            owner->addProperty(property);
+        }
+        if(improvements == -1){
+            property->setMortgaged(true);
+        }else{
+            CampusBuilding *building = dynamic_cast<CampusBuilding*>(property);
+            
+            if(building != nullptr){
+                for(int j = 0; j < improvements; ++j){
+                    building->improve();
+                }
+            }else if(improvements != 0){
+                cout << "Invalid property improvements." << endl;
+                return;
+            }
+        }
+    }
+    file.close();
+
+    // attach and notify textdisplay
+    TextDisplay *td = new TextDisplay(*this);
+    attach(td);
+    notifyObservers();
+
+    cout << "Game loaded successfully." << endl;
 }
 
 // Auction a property
