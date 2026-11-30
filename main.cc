@@ -43,10 +43,6 @@ int main(int argc, char *argv[]) {
     // Initialize the command interpreter
     CommandInterpreter cmd(&game, testing);
 
-    // Initialize and attach the text display
-    TextDisplay display(game);
-    game.attach(&display);
-
     // Start a new game or load a saved game
     if (filename.empty()) {
         game.startGame();
@@ -59,9 +55,6 @@ int main(int argc, char *argv[]) {
         cmd.parseCommand();
         cmd.executeCommand();
     }
-
-    // Detach the observer
-    game.detach(&display);
 
     return 0;
 }

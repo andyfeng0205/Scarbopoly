@@ -1,5 +1,6 @@
 #include "Ownable.h"
 #include "Game.h"
+#include <iostream>
 using namespace std;
 
 Ownable::Ownable(string name, int position, int purchasePrice) 
@@ -7,9 +8,21 @@ Ownable::Ownable(string name, int position, int purchasePrice)
 
 void Ownable::landOn(Player &player, Game &game) {
     if (owner == nullptr) {
-        // TO-DO: Property is unowned, offer to sell to the player
+        cout << player.getName() << ", " << getName() << " is for sale for $"
+             << purchasePrice << ". Would you like to buy it? (yes/no): ";
+        string answer;
+        while (cin >> answer && answer != "yes" && answer != "no") {
+            cout << "Please type yes or no: ";
+        }
+        if (answer == "yes") {
+            if (game.getBank()->purchaseProperty(player, *this)) {
+                cout << player.getName() << " bought " << getName() << "." << endl;
+                return;
+            }
+            cout << "You cannot afford " << getName() << "." << endl;
+        }
+        game.auction(*this);
     } else if (owner != &player && !mortgaged) {
-        // Property is owned by another player and not mortgaged, charge rent or tuition
         chargeRentOrTuition(player, game);
     }
 }

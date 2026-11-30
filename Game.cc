@@ -1,6 +1,7 @@
 #include "Game.h"
 #include "Player.h"
 #include "Board.h"
+#include "Square.h"
 #include "Bank.h"
 #include "Auction.h"
 #include "Dice.h"
@@ -22,9 +23,14 @@ Game::Game()
       board{new Board{}},
       currentPlayer{0},
       gameOver{false},
-      auctionManager{nullptr},
+      canRoll{true},
+      auctionManager{new Auction{}},
       bank{new Bank{}},
-      dice{new Dice{}} {}
+      dice{new Dice{}},
+      display{nullptr},
+      debtor{nullptr},
+      creditor{nullptr},
+      debtAmount{0} {}
 
 // Destructor
 Game::~Game() {
@@ -36,12 +42,14 @@ Game::~Game() {
     delete auctionManager;
     delete bank;
     delete dice;
+    delete display;
 }
 
 // Start the game
 void Game::startGame() {
     gameOver = false;
     currentPlayer = 0;
+    canRoll = true;
 
     cout << "Welcome to Scarbopoly!" << endl;
 
@@ -71,8 +79,8 @@ void Game::startGame() {
     }
 
     // Attach and notify TextDisplay
-    TextDisplay *td = new TextDisplay(*this);
-    attach(td);
+    display = new TextDisplay{*this};
+    attach(display);
     notifyObservers();
 }
 
@@ -96,8 +104,18 @@ void Game::rollDice() {
         return;
     }
 
-    // TODO: Check whether the player can roll.
-    // TODO: Handle Tims Line.
+    Player *player = getCurrentPlayer();
+
+    if (!canRoll) {
+        cout << "You cannot roll again this turn." << endl;
+        return;
+    }
+
+    if (debtor != nullptr) {
+        cout << debtor->getName() << " must pay $" << debtAmount
+             << " or declare bankruptcy before rolling." << endl;
+        return;
+    }
 
     dice->roll();
 
@@ -109,14 +127,81 @@ void Game::rollDice() {
     cout << "Dice 2: " << dice2 << endl;
     cout << "Total: " << total << endl;
 
-    if (dice1 == dice2) {
-        cout << "You rolled doubles!" << endl;
+    if (player->isInTims()) {
+        canRoll = false;
 
-        // TODO: Update consecutive doubles.
-        // TODO: Handle three consecutive doubles.
+        if (dice1 == dice2) {
+            cout << "You rolled doubles and left the Tims Line!" << endl;
+            player->setInTims(false);
+            player->setCurrentTimsTurn(0);
+            movePlayer(total);
+            return;
+        }
+
+        if (player->getCurrentTimsTurn() < 2) {
+            player->setCurrentTimsTurn(player->getCurrentTimsTurn() + 1);
+            cout << "No doubles. You stay in the Tims Line." << endl;
+            notifyObservers();
+            return;
+        }
+
+        cout << "Third turn in the Tims Line. You must leave." << endl;
+
+        bool usedCup = false;
+        if (player->getNumCups() > 0) {
+            cout << "Use a Roll Up the Rim cup? (yes/no): ";
+            string answer;
+            while (cin >> answer && answer != "yes" && answer != "no") {
+                cout << "Please type yes or no: ";
+            }
+            if (answer == "yes") {
+                player->removeCup();
+                usedCup = true;
+                cout << "You used a Roll Up the Rim cup." << endl;
+            }
+        }
+
+        if (!usedCup) {
+            handlePayment(*player, nullptr, 50);
+        }
+
+        player->setInTims(false);
+        player->setCurrentTimsTurn(0);
+
+        if (debtor != nullptr) {
+            notifyObservers();
+            return;
+        }
+
+        movePlayer(total);
+        return;
+    }
+
+    if (dice1 == dice2) {
+        player->incrementDoubles();
+
+        if (player->getConsecutiveDoubles() == 3) {
+            cout << "Three doubles in a row! Go to the Tims Line." << endl;
+            player->setPosition(10);
+            player->setInTims(true);
+            player->setCurrentTimsTurn(0);
+            player->resetDoubles();
+            canRoll = false;
+            notifyObservers();
+            return;
+        }
+
+        cout << "You rolled doubles! Roll again." << endl;
+        canRoll = true;
+    } else {
+        canRoll = false;
     }
 
     movePlayer(total);
+
+    if (player->isInTims()) {
+        canRoll = false;
+    }
 }
 
 // Move the current player
@@ -146,9 +231,11 @@ void Game::movePlayer(int steps) {
          << " moved to square "
          << newPosition << endl;
 
-    // TODO: Retrieve the square from Board.
-    // TODO: Execute landOn().
     // Collect OSAP must not be awarded again in landOn().
+    Square *square = board->getSquare(newPosition);
+    if (square != nullptr) {
+        square->landOn(*player, *this);
+    }
 
     notifyObservers();
 }
@@ -159,8 +246,26 @@ void Game::nextTurn() {
         return;
     }
 
-    // TODO: Check whether the current player can end their turn.
-    // TODO: Check for outstanding payments.
+    if (debtor != nullptr) {
+        if (debtor->getMoney() >= debtAmount) {
+            Player *from = debtor;
+            Player *to = creditor;
+            int amount = debtAmount;
+            debtor = nullptr;
+            creditor = nullptr;
+            debtAmount = 0;
+            handlePayment(*from, to, amount);
+        } else {
+            cout << debtor->getName() << " still owes $" << debtAmount
+                 << ". Raise money or declare bankruptcy." << endl;
+            return;
+        }
+    }
+
+    if (canRoll) {
+        cout << "You must roll before ending your turn." << endl;
+        return;
+    }
 
     int activePlayers = 0;
 
@@ -181,6 +286,8 @@ void Game::nextTurn() {
     do {
         currentPlayer = (currentPlayer + 1) % players.size();
     } while (players[currentPlayer]->isBankrupt());
+
+    canRoll = true;
 
     cout << "Current player: "
          << getCurrentPlayer()->getName() << endl;
@@ -208,11 +315,98 @@ void Game::trade(string client, string give, string receive) {
         return;
     }
 
-    // TODO: Determine whether give and receive are money or properties.
-    // TODO: Validate ownership and improvements.
-    // TODO: Ask the other player to accept or reject.
-    // TODO: Execute the trade using Bank.
-    // TODO: Notify observers.
+    int giveMoney = 0;
+    int receiveMoney = 0;
+    char extra;
+
+    istringstream giveStream{give};
+    bool giveIsMoney = (giveStream >> giveMoney) && !(giveStream >> extra);
+
+    istringstream receiveStream{receive};
+    bool receiveIsMoney = (receiveStream >> receiveMoney) && !(receiveStream >> extra);
+
+    if (giveIsMoney && receiveIsMoney) {
+        cout << "You cannot trade money for money." << endl;
+        return;
+    }
+
+    Ownable *giveProperty = nullptr;
+    Ownable *receiveProperty = nullptr;
+
+    if (giveIsMoney) {
+        if (giveMoney <= 0 || giveMoney > current->getMoney()) {
+            cout << "You cannot offer $" << give << "." << endl;
+            return;
+        }
+    } else {
+        giveProperty = dynamic_cast<Ownable *>(board->findSquare(give));
+        if (giveProperty == nullptr || giveProperty->getOwner() != current) {
+            cout << "You do not own " << give << "." << endl;
+            return;
+        }
+    }
+
+    if (receiveIsMoney) {
+        if (receiveMoney <= 0 || receiveMoney > other->getMoney()) {
+            cout << client << " cannot pay $" << receive << "." << endl;
+            return;
+        }
+    } else {
+        receiveProperty = dynamic_cast<Ownable *>(board->findSquare(receive));
+        if (receiveProperty == nullptr || receiveProperty->getOwner() != other) {
+            cout << client << " does not own " << receive << "." << endl;
+            return;
+        }
+    }
+
+    for (Ownable *property : {giveProperty, receiveProperty}) {
+        CampusBuilding *traded = dynamic_cast<CampusBuilding *>(property);
+        if (traded == nullptr) {
+            continue;
+        }
+        for (int i = 0; i < 40; ++i) {
+            CampusBuilding *building = dynamic_cast<CampusBuilding *>(board->getSquare(i));
+            if (building != nullptr
+                && building->getMonopolyBlock() == traded->getMonopolyBlock()
+                && building->getImprovementLevel() > 0) {
+                cout << "Trade rejected: " << traded->getName()
+                     << "'s monopoly has improvements." << endl;
+                return;
+            }
+        }
+    }
+
+    cout << client << ", " << current->getName() << " offers " << give
+         << " for " << receive << ". Type accept or reject: ";
+
+    string answer;
+    while (cin >> answer && answer != "accept" && answer != "reject") {
+        cout << "Please type accept or reject: ";
+    }
+
+    if (answer != "accept") {
+        cout << "Trade rejected." << endl;
+        return;
+    }
+
+    if (giveIsMoney) {
+        bank->transferMoney(*current, *other, giveMoney);
+    } else {
+        current->removeProperty(giveProperty);
+        other->addProperty(giveProperty);
+        giveProperty->setOwner(other);
+    }
+
+    if (receiveIsMoney) {
+        bank->transferMoney(*other, *current, receiveMoney);
+    } else {
+        other->removeProperty(receiveProperty);
+        current->addProperty(receiveProperty);
+        receiveProperty->setOwner(current);
+    }
+
+    cout << "Trade completed." << endl;
+    notifyObservers();
 }
 
 // Improve building
@@ -311,11 +505,14 @@ void Game::handlePayment(Player &from, Player *to, int amount) {
     }
 
     if (!success) {
-        cout << "Insufficient funds!" << endl;
+        debtor = &from;
+        creditor = to;
+        debtAmount = amount;
 
-        // TODO: Record outstanding debt.
-        // TODO: Prevent the player from ending their turn.
-        // TODO: Allow the player to raise money or declare bankruptcy.
+        cout << from.getName() << " owes $" << amount << " but only has $"
+             << from.getMoney() << "." << endl;
+        cout << "Mortgage properties, sell improvements, or trade to raise money, "
+             << "then type next. Or type bankrupt to drop out." << endl;
 
         return;
     }
@@ -325,12 +522,63 @@ void Game::handlePayment(Player &from, Player *to, int amount) {
 
 // Bankruptcy
 void Game::handleBankruptcy() {
-    // TODO: Check outstanding debt.
-    // TODO: Transfer assets to the creditor.
-    // TODO: Auction properties if necessary.
-    // TODO: Update bankruptcy status.
-    // TODO: Check whether the game has ended.
-    // TODO: Notify observers.
+    if (debtor == nullptr || debtor != getCurrentPlayer()) {
+        cout << "You can only declare bankruptcy when you owe more than you have." << endl;
+        return;
+    }
+
+    Player *bankruptPlayer = debtor;
+    Player *receiver = creditor;
+    debtor = nullptr;
+    creditor = nullptr;
+    debtAmount = 0;
+
+    vector<Ownable *> owned = bankruptPlayer->getProperties();
+    for (Ownable *property : owned) {
+        bankruptPlayer->removeProperty(property);
+    }
+
+    int money = bankruptPlayer->getMoney();
+    bankruptPlayer->pay(money);
+
+    if (receiver != nullptr) {
+        receiver->recieve(money);
+
+        for (Ownable *property : owned) {
+            property->setOwner(receiver);
+            receiver->addProperty(property);
+        }
+
+        while (bankruptPlayer->getNumCups() > 0) {
+            bankruptPlayer->removeCup();
+            receiver->addCup();
+        }
+    } else {
+        while (bankruptPlayer->getNumCups() > 0) {
+            bankruptPlayer->removeCup();
+        }
+    }
+
+    bankruptPlayer->setBankrupt(true);
+    cout << bankruptPlayer->getName() << " has dropped out of university!" << endl;
+
+    if (receiver == nullptr) {
+        for (Ownable *property : owned) {
+            property->setOwner(nullptr);
+            property->setMortgaged(false);
+            CampusBuilding *building = dynamic_cast<CampusBuilding *>(property);
+            if (building != nullptr) {
+                while (building->getImprovementLevel() > 0) {
+                    building->sellImprovement();
+                }
+            }
+            auction(*property);
+        }
+    }
+
+    canRoll = false;
+    notifyObservers();
+    nextTurn();
 }
 
 // Current player's assets
@@ -440,6 +688,7 @@ void Game::load(string filename) {
 
     gameOver = false;
     currentPlayer = 0;
+    canRoll = true;
 
     // Read number of players
     int numPlayers;
@@ -536,8 +785,8 @@ void Game::load(string filename) {
     file.close();
 
     // attach and notify textdisplay
-    TextDisplay *td = new TextDisplay(*this);
-    attach(td);
+    display = new TextDisplay{*this};
+    attach(display);
     notifyObservers();
 
     cout << "Game loaded successfully." << endl;
@@ -545,7 +794,7 @@ void Game::load(string filename) {
 
 // Auction a property
 void Game::auction(Ownable &property) {
-    // TODO: Use auctionManager to auction the property.
+    auctionManager->auction(property, *this);
 }
 
 // Get Dice
