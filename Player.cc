@@ -19,7 +19,7 @@ Player::Player(string name, char piece, int money, int position, bool inTims, in
 
 // update the player's position
 void Player::move(int step) {
-    position = (position + step) % 40;
+    position = ((position + step) % 40 + 40) % 40;
 }
 
 // update the player's money, subtracting the amount to pay
