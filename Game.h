@@ -27,7 +27,9 @@ class Game : public Subject {
     Bank *bank;
     Dice *dice;
     TextDisplay *display;
-
+    Player *debtor;
+    Player *creditor;
+    int debtAmount;
 
 public:
     Game();

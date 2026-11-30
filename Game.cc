@@ -27,7 +27,10 @@ Game::Game()
       auctionManager{new Auction{}},
       bank{new Bank{}},
       dice{new Dice{}},
-      display{nullptr} {}
+      display{nullptr},
+      debtor{nullptr},
+      creditor{nullptr},
+      debtAmount{0} {}
 
 // Destructor
 Game::~Game() {
@@ -108,6 +111,12 @@ void Game::rollDice() {
         return;
     }
 
+    if (debtor != nullptr) {
+        cout << debtor->getName() << " must pay $" << debtAmount
+             << " or declare bankruptcy before rolling." << endl;
+        return;
+    }
+
     dice->roll();
 
     int dice1 = dice->getDice1();
@@ -158,6 +167,12 @@ void Game::rollDice() {
 
         player->setInTims(false);
         player->setCurrentTimsTurn(0);
+
+        if (debtor != nullptr) {
+            notifyObservers();
+            return;
+        }
+
         movePlayer(total);
         return;
     }
@@ -231,6 +246,22 @@ void Game::nextTurn() {
         return;
     }
 
+    if (debtor != nullptr) {
+        if (debtor->getMoney() >= debtAmount) {
+            Player *from = debtor;
+            Player *to = creditor;
+            int amount = debtAmount;
+            debtor = nullptr;
+            creditor = nullptr;
+            debtAmount = 0;
+            handlePayment(*from, to, amount);
+        } else {
+            cout << debtor->getName() << " still owes $" << debtAmount
+                 << ". Raise money or declare bankruptcy." << endl;
+            return;
+        }
+    }
+
     if (canRoll) {
         cout << "You must roll before ending your turn." << endl;
         return;
@@ -284,11 +315,98 @@ void Game::trade(string client, string give, string receive) {
         return;
     }
 
-    // TODO: Determine whether give and receive are money or properties.
-    // TODO: Validate ownership and improvements.
-    // TODO: Ask the other player to accept or reject.
-    // TODO: Execute the trade using Bank.
-    // TODO: Notify observers.
+    int giveMoney = 0;
+    int receiveMoney = 0;
+    char extra;
+
+    istringstream giveStream{give};
+    bool giveIsMoney = (giveStream >> giveMoney) && !(giveStream >> extra);
+
+    istringstream receiveStream{receive};
+    bool receiveIsMoney = (receiveStream >> receiveMoney) && !(receiveStream >> extra);
+
+    if (giveIsMoney && receiveIsMoney) {
+        cout << "You cannot trade money for money." << endl;
+        return;
+    }
+
+    Ownable *giveProperty = nullptr;
+    Ownable *receiveProperty = nullptr;
+
+    if (giveIsMoney) {
+        if (giveMoney <= 0 || giveMoney > current->getMoney()) {
+            cout << "You cannot offer $" << give << "." << endl;
+            return;
+        }
+    } else {
+        giveProperty = dynamic_cast<Ownable *>(board->findSquare(give));
+        if (giveProperty == nullptr || giveProperty->getOwner() != current) {
+            cout << "You do not own " << give << "." << endl;
+            return;
+        }
+    }
+
+    if (receiveIsMoney) {
+        if (receiveMoney <= 0 || receiveMoney > other->getMoney()) {
+            cout << client << " cannot pay $" << receive << "." << endl;
+            return;
+        }
+    } else {
+        receiveProperty = dynamic_cast<Ownable *>(board->findSquare(receive));
+        if (receiveProperty == nullptr || receiveProperty->getOwner() != other) {
+            cout << client << " does not own " << receive << "." << endl;
+            return;
+        }
+    }
+
+    for (Ownable *property : {giveProperty, receiveProperty}) {
+        CampusBuilding *traded = dynamic_cast<CampusBuilding *>(property);
+        if (traded == nullptr) {
+            continue;
+        }
+        for (int i = 0; i < 40; ++i) {
+            CampusBuilding *building = dynamic_cast<CampusBuilding *>(board->getSquare(i));
+            if (building != nullptr
+                && building->getMonopolyBlock() == traded->getMonopolyBlock()
+                && building->getImprovementLevel() > 0) {
+                cout << "Trade rejected: " << traded->getName()
+                     << "'s monopoly has improvements." << endl;
+                return;
+            }
+        }
+    }
+
+    cout << client << ", " << current->getName() << " offers " << give
+         << " for " << receive << ". Type accept or reject: ";
+
+    string answer;
+    while (cin >> answer && answer != "accept" && answer != "reject") {
+        cout << "Please type accept or reject: ";
+    }
+
+    if (answer != "accept") {
+        cout << "Trade rejected." << endl;
+        return;
+    }
+
+    if (giveIsMoney) {
+        bank->transferMoney(*current, *other, giveMoney);
+    } else {
+        current->removeProperty(giveProperty);
+        other->addProperty(giveProperty);
+        giveProperty->setOwner(other);
+    }
+
+    if (receiveIsMoney) {
+        bank->transferMoney(*other, *current, receiveMoney);
+    } else {
+        other->removeProperty(receiveProperty);
+        current->addProperty(receiveProperty);
+        receiveProperty->setOwner(current);
+    }
+
+    cout << "Trade completed." << endl;
+    notifyObservers();
 }
 
 // Improve building
@@ -387,11 +505,14 @@ void Game::handlePayment(Player &from, Player *to, int amount) {
     }
 
     if (!success) {
-        cout << "Insufficient funds!" << endl;
+        debtor = &from;
+        creditor = to;
+        debtAmount = amount;
 
-        // TODO: Record outstanding debt.
-        // TODO: Prevent the player from ending their turn.
-        // TODO: Allow the player to raise money or declare bankruptcy.
+        cout << from.getName() << " owes $" << amount << " but only has $"
+             << from.getMoney() << "." << endl;
+        cout << "Mortgage properties, sell improvements, or trade to raise money, "
+             << "then type next. Or type bankrupt to drop out." << endl;
 
         return;
     }
@@ -401,12 +522,63 @@ void Game::handlePayment(Player &from, Player *to, int amount) {
 
 // Bankruptcy
 void Game::handleBankruptcy() {
-    // TODO: Check outstanding debt.
-    // TODO: Transfer assets to the creditor.
-    // TODO: Auction properties if necessary.
-    // TODO: Update bankruptcy status.
-    // TODO: Check whether the game has ended.
-    // TODO: Notify observers.
+    if (debtor == nullptr || debtor != getCurrentPlayer()) {
+        cout << "You can only declare bankruptcy when you owe more than you have." << endl;
+        return;
+    }
+
+    Player *bankruptPlayer = debtor;
+    Player *receiver = creditor;
+    debtor = nullptr;
+    creditor = nullptr;
+    debtAmount = 0;
+
+    vector<Ownable *> owned = bankruptPlayer->getProperties();
+    for (Ownable *property : owned) {
+        bankruptPlayer->removeProperty(property);
+    }
+
+    int money = bankruptPlayer->getMoney();
+    bankruptPlayer->pay(money);
+
+    if (receiver != nullptr) {
+        receiver->recieve(money);
+
+        for (Ownable *property : owned) {
+            property->setOwner(receiver);
+            receiver->addProperty(property);
+        }
+
+        while (bankruptPlayer->getNumCups() > 0) {
+            bankruptPlayer->removeCup();
+            receiver->addCup();
+        }
+    } else {
+        while (bankruptPlayer->getNumCups() > 0) {
+            bankruptPlayer->removeCup();
+        }
+    }
+
+    bankruptPlayer->setBankrupt(true);
+    cout << bankruptPlayer->getName() << " has dropped out of university!" << endl;
+
+    if (receiver == nullptr) {
+        for (Ownable *property : owned) {
+            property->setOwner(nullptr);
+            property->setMortgaged(false);
+            CampusBuilding *building = dynamic_cast<CampusBuilding *>(property);
+            if (building != nullptr) {
+                while (building->getImprovementLevel() > 0) {
+                    building->sellImprovement();
+                }
+            }
+            auction(*property);
+        }
+    }
+
+    canRoll = false;
+    notifyObservers();
+    nextTurn();
 }
 
 // Current player's assets

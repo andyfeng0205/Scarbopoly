@@ -40,8 +40,7 @@ CollectOSAP::CollectOSAP(const string &name, int position)
     : Special{name, position} {}
 
 void CollectOSAP::landOn(Player &player, Game &game) {
-    GainMoney effect{200};
-    effect.apply(player, game);
+    cout << player.getName() << " collected OSAP." << endl;
 }
 
 // Tims Line
