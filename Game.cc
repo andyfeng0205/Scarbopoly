@@ -431,10 +431,6 @@ void Game::save(string filename) {
 
 // Load game
 void Game::load(string filename) {
-    // TODO: Open input file.
-    // TODO: Initialize board and players.
-    // TODO: Load property ownership and improvements.
-    // TODO: Notify observers.
     ifstream file(filename);
 
     if(!file.is_open()){
