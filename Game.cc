@@ -101,8 +101,12 @@ void Game::rollDice() {
         return;
     }
 
-    // TODO: Check whether the player can roll.
-    // TODO: Handle Tims Line.
+    Player *player = getCurrentPlayer();
+
+    if (!canRoll) {
+        cout << "You cannot roll again this turn." << endl;
+        return;
+    }
 
     dice->roll();
 
@@ -114,14 +118,75 @@ void Game::rollDice() {
     cout << "Dice 2: " << dice2 << endl;
     cout << "Total: " << total << endl;
 
-    if (dice1 == dice2) {
-        cout << "You rolled doubles!" << endl;
+    if (player->isInTims()) {
+        canRoll = false;
 
-        // TODO: Update consecutive doubles.
-        // TODO: Handle three consecutive doubles.
+        if (dice1 == dice2) {
+            cout << "You rolled doubles and left the Tims Line!" << endl;
+            player->setInTims(false);
+            player->setCurrentTimsTurn(0);
+            movePlayer(total);
+            return;
+        }
+
+        if (player->getCurrentTimsTurn() < 2) {
+            player->setCurrentTimsTurn(player->getCurrentTimsTurn() + 1);
+            cout << "No doubles. You stay in the Tims Line." << endl;
+            notifyObservers();
+            return;
+        }
+
+        cout << "Third turn in the Tims Line. You must leave." << endl;
+
+        bool usedCup = false;
+        if (player->getNumCups() > 0) {
+            cout << "Use a Roll Up the Rim cup? (yes/no): ";
+            string answer;
+            while (cin >> answer && answer != "yes" && answer != "no") {
+                cout << "Please type yes or no: ";
+            }
+            if (answer == "yes") {
+                player->removeCup();
+                usedCup = true;
+                cout << "You used a Roll Up the Rim cup." << endl;
+            }
+        }
+
+        if (!usedCup) {
+            handlePayment(*player, nullptr, 50);
+        }
+
+        player->setInTims(false);
+        player->setCurrentTimsTurn(0);
+        movePlayer(total);
+        return;
+    }
+
+    if (dice1 == dice2) {
+        player->incrementDoubles();
+
+        if (player->getConsecutiveDoubles() == 3) {
+            cout << "Three doubles in a row! Go to the Tims Line." << endl;
+            player->setPosition(10);
+            player->setInTims(true);
+            player->setCurrentTimsTurn(0);
+            player->resetDoubles();
+            canRoll = false;
+            notifyObservers();
+            return;
+        }
+
+        cout << "You rolled doubles! Roll again." << endl;
+        canRoll = true;
+    } else {
+        canRoll = false;
     }
 
     movePlayer(total);
+
+    if (player->isInTims()) {
+        canRoll = false;
+    }
 }
 
 // Move the current player
@@ -166,8 +231,10 @@ void Game::nextTurn() {
         return;
     }
 
-    // TODO: Check whether the current player can end their turn.
-    // TODO: Check for outstanding payments.
+    if (canRoll) {
+        cout << "You must roll before ending your turn." << endl;
+        return;
+    }
 
     int activePlayers = 0;
 
@@ -188,6 +255,8 @@ void Game::nextTurn() {
     do {
         currentPlayer = (currentPlayer + 1) % players.size();
     } while (players[currentPlayer]->isBankrupt());
+
+    canRoll = true;
 
     cout << "Current player: "
          << getCurrentPlayer()->getName() << endl;
