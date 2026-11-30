@@ -19,9 +19,10 @@ class CommandInterpreter {
     string filename;        // the name of the file the player wants to save the current game in
 
     bool validCommand = false;
+    bool testing;
 
 public:
-    explicit CommandInterpreter(Game *game);
+    explicit CommandInterpreter(Game *game, bool testing);
     ~CommandInterpreter();
 
     bool readCommand(); // read the command from the terminal, o

@@ -13,6 +13,7 @@
 using namespace std;
 
 class Board;
+class TextDisplay;
 
 #define MAX_PLAYERS 8
 
@@ -21,9 +22,11 @@ class Game : public Subject {
     Board *board;
     int currentPlayer;
     bool gameOver;
+    bool canRoll;
     Auction *auctionManager;
     Bank *bank;
     Dice *dice;
+    TextDisplay *display;
 
 
 public:

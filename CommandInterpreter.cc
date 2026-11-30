@@ -5,13 +5,17 @@
 #include <string>
 using namespace std;
 
-CommandInterpreter::CommandInterpreter(Game *game)
-    : game{game} {}
+CommandInterpreter::CommandInterpreter(Game *game, bool testing)
+    : game{game}, testing{testing} {}
 
 CommandInterpreter::~CommandInterpreter() = default;
 
 bool CommandInterpreter::readCommand() {
-    if(getline(cin, command)) return true;
+    while (getline(cin, command)) {
+        if (command.find_first_not_of(" \t\r") != string::npos) {
+            return true;
+        }
+    }
     return false;
 }
 

@@ -23,9 +23,11 @@ Game::Game()
       board{new Board{}},
       currentPlayer{0},
       gameOver{false},
-      auctionManager{nullptr},
+      canRoll{true},
+      auctionManager{new Auction{}},
       bank{new Bank{}},
-      dice{new Dice{}} {}
+      dice{new Dice{}},
+      display{nullptr} {}
 
 // Destructor
 Game::~Game() {
@@ -37,12 +39,14 @@ Game::~Game() {
     delete auctionManager;
     delete bank;
     delete dice;
+    delete display;
 }
 
 // Start the game
 void Game::startGame() {
     gameOver = false;
     currentPlayer = 0;
+    canRoll = true;
 
     cout << "Welcome to Scarbopoly!" << endl;
 
@@ -72,8 +76,8 @@ void Game::startGame() {
     }
 
     // Attach and notify TextDisplay
-    TextDisplay *td = new TextDisplay(*this);
-    attach(td);
+    display = new TextDisplay{*this};
+    attach(display);
     notifyObservers();
 }
 
@@ -443,6 +447,7 @@ void Game::load(string filename) {
 
     gameOver = false;
     currentPlayer = 0;
+    canRoll = true;
 
     // Read number of players
     int numPlayers;
@@ -539,8 +544,8 @@ void Game::load(string filename) {
     file.close();
 
     // attach and notify textdisplay
-    TextDisplay *td = new TextDisplay(*this);
-    attach(td);
+    display = new TextDisplay{*this};
+    attach(display);
     notifyObservers();
 
     cout << "Game loaded successfully." << endl;
