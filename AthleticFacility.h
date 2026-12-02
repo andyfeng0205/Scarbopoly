@@ -11,7 +11,8 @@ public:
 
     /*
     Calculate the fee based on the the following rules:
-        - When 
+        - dice sum
+        - number of facilities owned
     */
     int calculateFacilityFee(int diceTotal, int facilityCount) const;
 
