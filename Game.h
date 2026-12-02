@@ -37,7 +37,7 @@ public:
 
     // Game flow
     void startGame();
-    void rollDice();
+    void rollDice(int d1 = -1, int d2 = -1);
     void nextTurn();
 
     // Commands

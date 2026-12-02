@@ -99,7 +99,7 @@ void Game::endGame() {
 }
 
 // Roll dice
-void Game::rollDice() {
+void Game::rollDice(int d1, int d2) {
     if (gameOver || players.empty()) {
         return;
     }
@@ -117,7 +117,11 @@ void Game::rollDice() {
         return;
     }
 
-    dice->roll();
+    if (d1 >= 0 && d2 >= 0) {
+        dice->roll(d1, d2);
+    } else {
+        dice->roll();
+    }
 
     int dice1 = dice->getDice1();
     int dice2 = dice->getDice2();

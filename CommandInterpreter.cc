@@ -30,17 +30,30 @@ void CommandInterpreter::parseCommand() {
     player2 = "";
     buyOrSell = "";
     filename = "";
+    d1 = -1;
+    d2 = -1;
     validCommand = false;
 
     // Read command type
     if(!(iss >> commandType)) return;
 
     string extra;
-    if(commandType == "roll" ||
-       commandType == "next" ||
-       commandType == "bankrupt" ||
-       commandType == "assets" ||
-       commandType == "all") {
+    if(commandType == "roll") {
+        if((iss >> ws).eof()) {
+            validCommand = true;
+        }
+        else if(testing) {
+            if(iss >> d1 >> d2) {
+                if(d1 >= 0 && d2 >= 0) {
+                    if(!(iss >> extra)) validCommand = true;
+                }
+            }
+        }
+    }
+    else if(commandType == "next" ||
+            commandType == "bankrupt" ||
+            commandType == "assets" ||
+            commandType == "all") {
 
         if(!(iss >> extra)) validCommand = true;
     }
@@ -74,7 +87,7 @@ void CommandInterpreter::executeCommand() const {
         return;
     }
 
-    if(commandType == "roll") game->rollDice();
+    if(commandType == "roll") game->rollDice(d1, d2);
     else if(commandType == "next") game->nextTurn();
     else if(commandType == "trade") game->trade(player2, give, receive);
     else if(commandType == "improve") game->improveBuilding(property, buyOrSell);
