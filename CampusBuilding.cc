@@ -1,6 +1,7 @@
 #include "CampusBuilding.h"
 #include "Player.h"
 #include "Game.h"
+#include "Board.h"
 
 using namespace std;
 
@@ -16,8 +17,27 @@ void CampusBuilding::chargeRentOrTuition(Player &player, Game &game) const {
     if (owner == nullptr || owner == &player || isMortgaged()) {
         return;
     }
+
     int amount = tuition[improvementLevel];
-    // TODO: double amount if improvementLevel == 0 and owner has the whole monopoly
+
+    if (improvementLevel == 0) {
+        bool ownsMonopoly = true;
+
+        for (int i = 0; i < 40; ++i) {
+            CampusBuilding *building = dynamic_cast<CampusBuilding *>(game.getBoard()->getSquare(i));
+            if (building != nullptr
+                && building->getMonopolyBlock() == getMonopolyBlock()
+                && building->getOwner() != owner) {
+                ownsMonopoly = false;
+                break;
+            }
+        }
+
+        if (ownsMonopoly) {
+            amount *= 2;
+        }
+    }
+
     game.handlePayment(player, owner, amount);
 }
 

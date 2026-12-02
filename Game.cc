@@ -626,7 +626,7 @@ void Game::save(string filename) {
 
     // Save active players in turn order
 
-    for(int i = 0; i < players.size(); ++i){
+    for(size_t i = 0; i < players.size(); ++i){
         int index = (currentPlayer + i) % players.size();
         Player *player = players[index];
 
