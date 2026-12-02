@@ -3,12 +3,14 @@
 
 Dice::Dice() : dice1{0}, dice2{0} {}
 
-Dice::Dice(int dice1, int dice2)
-    : dice1{dice1}, dice2{dice2} {}
-
 void Dice::roll() {
     dice1 = rand() % 6 + 1; // generate a number between 1 and 6
     dice2 = rand() % 6 + 1;
+}
+
+void Dice::roll(int d1, int d2){
+    dice1 = d1;
+    dice2 = d2;
 }
 
 int Dice::getDice1() const {

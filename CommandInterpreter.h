@@ -20,6 +20,8 @@ class CommandInterpreter {
 
     bool validCommand = false;
     bool testing;
+    int d1 = -1;
+    int d2 = -1;
 
 public:
     explicit CommandInterpreter(Game *game, bool testing);
